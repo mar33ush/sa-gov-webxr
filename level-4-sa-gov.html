@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>المنصة الحكومية السعودية 4.0 - Level 4</title>
+
+  <!-- الأيقونات والخطوط -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
+
+  <!-- مكتبات Level 4 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/web3@latest/dist/web3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@latest/dist/umd/index.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #1e3c72;
+      --secondary: #2a5298;
+      --accent: #ff6b35;
+      --gold: #ffc107;
+      --glass: rgba(255, 255, 255, 0.08);
+      --dark: #0a0a0a;
+      --neon: #00f2fe;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Tajawal',sans-serif;}
+    body{background:var(--dark);color:#fff;overflow-x:hidden;}
+
+    /* شاشة تحميل سينمائية */
+    .cinematic-loader{position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+    .cinematic-loader .logo-3d{width:150px;height:150px;position:relative;transform-style:preserve-3d;animation:rotate3d 4s infinite linear;}
+    @keyframes rotate3d{from{transform:rotateY(0deg) rotateX(0deg);}to{transform:rotateY(360deg) rotateX(360deg);}}
+    .cinematic-loader .logo-3d::before{content:'🇸🇦';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:80px;background:radial-gradient(circle,var(--gold),var(--accent));border-radius:50%;box-shadow:0 0 30px var(--gold);}
+    .cinematic-loader .loader-text{margin-top:20px;font-size:24px;font-weight:900;letter-spacing:3px;animation:glow 2s infinite alternate;}
+    @keyframes glow{from{text-shadow:0 0 10px var(--neon);}to{text-shadow:0 0 20px var(--neon),0 0 30px var(--neon);}}
+    .cinematic-loader .bar{height:4px;background:var(--neon);width:0%;margin-top:10px;border-radius:2px;animation:loadBar 3s forwards;}
+    @keyframes loadBar{to{width:100%;}}
+
+    /* شعارات حكومية متحركة */
+    .gov-logos{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:20px;z-index:100;}
+    .gov-logo{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;animation:float 3s ease-in-out infinite, pulse 2s infinite;}
+    @keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,193,7,.7);}50%{box-shadow:0 0 0 12px rgba(255,193,7,0);}}
+    .logo1{background:var(--primary);animation-delay:0s;}
+    .logo2{background:var(--secondary);animation-delay:.5s;}
+    .logo3{background:var(--accent);animation-delay:1s;}
+    .logo4{background:var(--gold);animation-delay:1.5s;}
+
+    /* رأس الصفحة السينمائي */
+    header.cinematic-header{position:relative;height:60vh;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;}
+    header.cinematic-header::before{content:'';position:absolute;inset:0;background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><circle cx="50" cy="50" r="3" fill="white" opacity=".3"><animate attributeName="opacity" values=".3;1;.3" dur="3s" repeatCount="indefinite"/></circle><circle cx="150" cy="100" r="4" fill="white" opacity=".5"><animate attributeName="opacity" values=".5;1;.5" dur="2s" repeatCount="indefinite"/></circle></svg>');}
+    header.cinematic-header h1{font-size:4rem;font-weight:900;margin-bottom:1rem;letter-spacing:2px;text-shadow:0 0 20px rgba(0,0,0,.5);}
+    header.cinematic-header p{font-size:1.3rem;opacity:.9;}
+    .neon-btn{margin-top:30px;padding:15px 40px;border:none;border-radius:50px;background:linear-gradient(45deg,var(--neon),var(--accent));color:#fff;font-size:1.2rem;font-weight:700;cursor:pointer;transition:.3s;box-shadow:0 0 20px rgba(0,242,254,.5);}
+    .neon-btn:hover{transform:scale(1.05);box-shadow:0 0 30px rgba(0,242,254,.8);}
+
+    /* نظام الواقع المعزز (WebXR placeholder) */
+    #ar-container{position:fixed;top:0;left:0;width:100%;height:100%;z-index:200;display:none;}
+    #ar-overlay{position:absolute;top:20px;right:20px;background:var(--glass);backdrop-filter:blur(10px);padding:15px;border-radius:15px;color:#fff;}
+    .ar-btn{padding:10px 20px;margin:5px;border:none;border-radius:25px;background:var(--primary);color:#fff;cursor:pointer;}
+
+    /* نظام NFT وتوقيع بلوكشين */
+    .nft-panel{background:var(--glass);margin:20px;border-radius:20px;padding:25px;backdrop-filter:blur(10px);}
+    .nft-preview{border:2px dashed var(--gold);border-radius:15px;padding:20px;text-align:center;}
+    #nftCanvas{display:none;}
+    .blockchain-status{margin-top:15px;font-size:14px;}
+    .mint-btn{background:var(--gold);color:#000;border:none;padding:12px 30px;border-radius:25px;font-weight:700;cursor:pointer;transition:.3s;}
+    .mint-btn:hover{transform:scale(1.05);}
+
+    /* نموذج Level 4 */
+    .level4-form{background:var(--glass);margin:20px;border-radius:20px;padding:30px;backdrop-filter:blur(10px);}
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;}
+    .input-group{position:relative;margin-bottom:20px;}
+    .input-group input,.input-group select{width:100%;padding:15px;border:2px solid transparent;border-radius:15px;background:rgba(255,255,255,.1);color:#fff;font-size:16px;transition:.3s;}
+    .input-group input:focus,.input-group select:focus{outline:none;border-color:var(--neon);box-shadow:0 0 10px var(--neon);}
+    .input-group label{position:absolute;top:-10px;right:15px;background:var(--primary);color:#fff;padding:5px 15px;border-radius:20px;font-size:14px;}
+    .ai-note{background:rgba(0,242,254,.1);border-left:4px solid var(--neon);padding:15px;margin-top:10px;border-radius:8px;font-size:14px;color:#fff;}
+
+    /* شريط تقدم سينمائي */
+    .cinematic-progress{height:8px;background:rgba(255,255,255,.1);border-radius:4px;margin:20px 0;overflow:hidden;}
+    .cinematic-progress-bar{height:100%;background:linear-gradient(90deg,var(--neon),var(--gold));width:0%;border-radius:4px;transition:width .5s ease;box-shadow:0 0 10px var(--neon);}
+    
+    /* أزرار Level 4 */
+    .btn-group{display:flex;gap:15px;flex-wrap:wrap;margin-top:30px;justify-content:center;}
+    .l4-btn{padding:15px 30px;border:none;border-radius:50px;font-size:16px;font-weight:700;cursor:pointer;transition:.3s;position:relative;overflow:hidden;}
+    .l4-btn::before{content:'';position:absolute;top:50%;left:50%;width:0;height:0;background:rgba(255,255,255,.2);border-radius:50%;transform:translate(-50%,-50%);transition:width .6s,height .6s;}
+    .l4-btn:hover::before{width:300px;height:300px;}
+    .l4-btn-primary{background:linear-gradient(45deg,var(--neon),var(--accent));color:#fff;}
+    .l4-btn-secondary{background:linear-gradient(45deg,var(--primary),var(--secondary));color:#fff;}
+    .l4-btn-gold{background:var(--gold);color:#000;}
+
+    /* توقيع رقمي سينمائي */
+    .signature-pad{background:rgba(255,255,255,.05);border:2px dashed var(--neon);border-radius:15px;padding:20px;text-align:center;cursor:crosshair;position:relative;}
+    #signatureCanvas{background:#fff;border-radius:10px;cursor:crosshair;}
+    .sig-actions{margin-top:10px;display:flex;gap:10px;justify-content:center;}
+    .sig-actions button{padding:8px 20px;border:none;border-radius:20px;background:var(--primary);color:#fff;cursor:pointer;}
+
+    /* معرض NFT متحرك */
+    .nft-gallery{display:flex;gap:15px;overflow-x:auto;padding:10px 0;}
+    .nft-item{min-width:150px;height:150px;border-radius:15px;background:var(--glass);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:40px;animation:rotate3d 4s infinite linear;cursor:pointer;transition:.3s;}
+    .nft-item:hover{transform:scale(1.1);box-shadow:0 0 20px var(--neon);}
+    .nft-item span{font-size:12px;margin-top:8px;}
+
+    /* شاشة NFT كاملة */
+    .nft-fullscreen{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:3000;display:none;flex-direction:column;align-items:center;justify-content:center;}
+    .nft-fullscreen canvas{max-width:90%;max-height:70%;border-radius:20px;box-shadow:0 0 40px var(--neon);}
+    .close-nft{position:absolute;top:20px;right:20px;background:none;border:none;color:#fff;font-size:30px;cursor:pointer;}
+
+    /* لوحة تحكم سينمائية */
+    .dashboard{background:var(--glass);margin:20px;border-radius:20px;padding:25px;backdrop-filter:blur(10px);}
+    .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;}
+    .dash-card{background:rgba(255,255,255,.05);border-radius:15px;padding:20px;text-align:center;transition:.3s;}
+    .dash-card:hover{transform:translateY(-5px);box-shadow:0 10px 20px rgba(0,0,0,.3);}
+    .dash-icon{font-size:40px;margin-bottom:10px;background:linear-gradient(45deg,var(--neon),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .dash-number{font-size:28px;font-weight:900;color:#fff;}
+    .dash-label{font-size:14px;opacity:.8;}
+
+    /* تأثيرات سينمائية إضافية */
+    .parallax{position:absolute;inset:0;z-index:-1;background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><circle cx="100" cy="100" r="80" fill="%23667eea" opacity=".1"/><circle cx="700" cy="500" r="120" fill="%23764ba2" opacity=".1"/></svg>');background-size:cover;background-attachment:fixed;}
+    .glitch{animation:glitch 2s infinite;}
+    @keyframes glitch{0%,100%{text-shadow:0 0 5px var(--neon),0 0 10px var(--neon);}20%{text-shadow:2px 0 red,-2px 0 cyan;}40%{text-shadow:-2px 0 red,2px 0 cyan;}}
+
+    /* Responsive */
+    @media(max-width:768px){
+      .cinematic-header h1{font-size:2.5rem;}
+      .form-grid{grid-template-columns:1fr;}
+      .btn-group{flex-direction:column;}
+      .gov-logos{gap:10px;}
+      .logo-3d{width:100px;height:100px;}
+      .logo-3d::before{font-size:50px;}
+    }
+  </style>
+</head>
+<body>
+  <!-- شاشة تحميل سينمائية -->
+  <div class="cinematic-loader" id="loader">
+    <div class="logo-3d"></div>
+    <div class="loader-text">المنصة الحكومية السعودية 4.0</div>
+    <div class="loader-text glitch">Level 4 - NFT & WebXR & Blockchain</div>
+    <div class="bar" id="loadBar"></div>
+  </div>
+
+  <!-- شعارات حكومية متحركة -->
+  <div class="gov-logos">
+    <div class="gov-logo logo1" title="وزارة الداخلية">🇸🇦</div>
+    <div class="gov-logo logo2" title="الخدمات الرقمية">🔍</div>
+    <div class="gov-logo logo3" title="البلوكشين">⛓️</div>
+    <div class="gov-logo logo4" title="NFT">🎨</div>
+  </div>
+
+  <!-- رأس الصفحة السينمائي -->
+  <header class="cinematic-header">
+    <div class="parallax"></div>
+    <h1 class="glitch">المنصة الحكومية السعودية 4.0</h1>
+    <p>شعارات متحركة - NFT - واقع معزز - بلوكشين - توقيع رقمي</p>
+    <button class="neon-btn" onclick="startWebXR()">دخول الواقع المعزز</button>
+  </header>
+
+  <!-- حاوية الواقع المعزز -->
+  <div id="ar-container">
+    <div id="ar-overlay">
+      <h3>واقع معزز حكومي</h3>
+      <button class="ar-btn" onclick="placeGovSeal()">وضع الشعار</button>
+      <button class="ar-btn" onclick="exitWebXR()">خروج</button>
+    </div>
+  </div>
+
+  <!-- NFT Panel -->
+  <section class="nft-panel">
+    <h2><i class="fas fa-crown"></i> توكن حكومي رقمي (NFT)</h2>
+    <div class="nft-preview">
+      <canvas id="nftCanvas" width="300" height="300"></canvas>
+      <div class="blockchain-status" id="nftStatus">لم يتم التحقق من البلوكشين</div>
+      <button class="mint-btn" onclick="mintNFT()">سك NFT فوري</button>
+    </div>
+    <div class="nft-gallery">
+      <div class="nft-item" onclick="showNFT(0)" style="background:var(--primary);">📜<span>هوية</span></div>
+      <div class="nft-item" onclick="showNFT(1)" style="background:var(--secondary);">🛡️<span>تصريح</span></div>
+      <div class="nft-item" onclick="showNFT(2)" style="background:var(--accent);">📊<span>تقرير</span></div>
+      <div class="nft-item" onclick="showNFT(3)" style="background:var(--gold);">🏅<span>وسام</span></div>
+    </div>
+  </section>
+
+  <!-- شاشة NFT كاملة -->
+  <div class="nft-fullscreen" id="nftFull">
+    <button class="close-nft" onclick="closeNFT()">×</button>
+    <canvas id="bigNFT" width="600" height="600"></canvas>
+    <div style="margin-top:20px;">
+      <button class="l4-btn l4-btn-gold" onclick="downloadNFT()">تحميل NFT</button>
+      <button class="l4-btn l4-btn-primary" onclick="shareNFT()">مشاركة</button>
+    </div>
+  </div>
+
+  <!-- نموذج Level 4 -->
+  <section class="level4-form">
+    <h2><i class="fas fa-file-signature"></i> نموذج طلب حكومي بتقنية Level 4</h2>
+    <div class="cinematic-progress"><div class="cinematic-progress-bar" id="progressBar"></div></div>
+
+    <form id="level4Form">
+      <div class="form-grid">
+        <div class="input-group">
+          <label>الاسم الكامل</label>
+          <input type="text" name="fullName" required placeholder="سيملأه الذكاء الاصطناعي" oninput="updateProgress()">
+        </div>
+        <div class="input-group">
+          <label>رقم الهوية (NFT)</label>
+          <input type="text" name="nationalId" required maxlength="10" pattern="\d{10}" oninput="updateProgress(); validateNationalIdNFT(this.value)">
+          <div class="ai-note" id="nftNote">سيتم ربط رقمك بهوية NFT رقمية</div>
+        </div>
+        <div class="input-group">
+          <label>رقم الجوال</label>
+          <input type="tel" name="phone" required pattern="05\d{8}" oninput="updateProgress()">
+        </div>
+        <div class="input-group">
+          <label>البريد الإلكتروني</label>
+          <input type="email" name="email" required oninput="updateProgress()">
+        </div>
+        <div class="input-group">
+          <label>المبلغ المطلوب</label>
+          <input type="number" name="amount" required min="0" step="0.01" oninput="updateProgress(); updateNFTAmount(this.value)">
+        </div>
+        <div class="input-group">
+          <label>المدينة</label>
+          <select name="city" required oninput="updateProgress()">
+            <option value="">اختر المدينة</option>
+            <option value="riyadh">الرياض</option>
+            <option value="jeddah">جدة</option>
+            <option value="dammam">الدمام</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- توقيع رقمي سينمائي -->
+      <div class="input-group">
+        <label>التوقيع الرقمي (Blockchain)</label>
+        <div class="signature-pad">
+          <canvas id="signatureCanvas" width="500" height="200"></canvas>
+          <div class="sig-actions">
+            <button type="button" onclick="clearSignature()">مسح</button>
+            <button type="button" onclick="saveSignature()">حفظ التوقيع</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- رفع ملفات + NFT -->
+      <div class="input-group">
+        <label>الملفات (سيتم تحويلها إلى NFT)</label>
+        <input type="file" name="docs" multiple accept="image/*,.pdf" onchange="handleFiles(this.files)">
+      </div>
+
+      <!-- QR Code ديناميكي -->
+      <div class="input-group">
+        <label>رمز QR الذكي (يتحدث كل 30 ثانية)</label>
+        <div id="qrcode" style="text-align:center;margin-top:10px;"></div>
+      </div>
+    </form>
+
+    <div class="btn-group">
+      <button type="submit" class="l4-btn l4-btn-primary">إرسال بالبلوكشين</button>
+      <button type="button" class="l4-btn l4-btn-secondary" onclick="aiAnalyze()">تحليل ذكي</button>
+      <button type="button" class="l4-btn l4-btn-gold" onclick="generateNFTReport()">تقرير NFT</button>
+      <button type="button" class="l4-btn l4-btn-primary" onclick="enterAR()">واقع معزز</button>
+    </div>
+  </section>
+
+  <!-- لوحة تحكم سينمائية -->
+  <section class="dashboard">
+    <h2><i class="fas fa-chart-line"></i> لوحة تحكم Level 4</h2>
+    <div class="dash-grid">
+      <div class="dash-card">
+        <div class="dash-icon"><i class="fas fa-coins"></i></div>
+        <div class="dash-number" id="totalNFTs">0</div>
+        <div class="dash-label">NFTs منشأة</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-icon"><i class="fas fa-link"></i></div>
+        <div class="dash-number" id="blockchainTx">0</div>
+        <div class="dash-label">معاملات بلوكشين</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-icon"><i class="fas fa-vr-cardboard"></i></div>
+        <div class="dash-number" id="arSessions">0</div>
+        <div class="dash-label">جلسات AR</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-icon"><i class="fas fa-signature"></i></div>
+        <div class="dash-number" id="digitalSigs">0</div>
+        <div class="dash-label">توقيع رقمي</div>
+      </div>
+    </div>
+    <canvas id="dashChart" width="400" height="200"></canvas>
+  </section>
+
+  <!-- خلفية سينمائية متحركة -->
+  <div class="parallax"></div>
+
+  <script>
+    // ==================== تهيئة Level 4 ====================
+    let web3, account, nftCount=0, blockchainTx=0, arSessions=0, digitalSigs=0;
+    const form=document.getElementById('level4Form');
+    const progressBar=document.getElementById('progressBar');
+    const loader=document.getElementById('loader');
+    const loadBar=document.getElementById('loadBar');
+
+    // محاكاة تحميل سينمائية
+    window.addEventListener('load',()=>{
+      let w=0; const t=setInterval(()=>{
+        w+=Math.random()*15;
+        loadBar.style.width=w+'%';
+        if(w>=100){clearInterval(t); loader.style.display='none'; initLevel4();}
+      },200);
+    });
+
+    function initLevel4(){
+      initBlockchain();
+      initSignaturePad();
+      generateQR();
+      initChart();
+      initNFTCanvas();
+      simulateBlockchainData();
+    }
+
+    // ==================== بلوكشين Web3 ====================
+    async function initBlockchain(){
+      if(window.ethereum){
+        web3=new Web3(window.ethereum);
+        try{await window.ethereum.request({method:'eth_requestAccounts'});}
+        catch(err){console.warn('لم يوافق المستخدم على MetaMask');}
+      }else{web3=new Web3(new Web3.providers.HttpProvider('https://mainnet.infura.io/v3/YOUR_INFURA_ID'));}
+      account=await web3.eth.getAccounts().then(accs=>accs[0]).catch(()=>'0xSimulatedAccount');
+    }
+
+    // ==================== NFT Canvas ====================
+    function initNFTCanvas(){
+      const canvas=document.getElementById('nftCanvas');
+      const ctx=canvas.getContext('2d');
+      // رسم خلفية NFT
+      const gradient=ctx.createLinearGradient(0,0,300,300);
+      gradient.addColorStop(0,'#1e3c72');gradient.addColorStop(1,'#ffc107');
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,300,300);
+      // رمز NFT
+      ctx.fillStyle='#fff';ctx.font='bold 80px Tajawal';ctx.textAlign='center';ctx.fillText('🇸🇦',150,170);
+      ctx.font='bold 20px Tajawal';ctx.fillText('هوية رقمية',150,220);
+      document.getElementById('nftStatus').textContent='NFT جاهز للسك';
+    }
+
+    function mintNFT(){
+      nftCount++;
+      document.getElementById('nftStatus').textContent=`تم سك NFT #${nftCount} على البلوكشين (محاكاة)`;
+      document.getElementById('totalNFTs').textContent=nftCount;
+      blockchainTx++;
+      document.getElementById('blockchainTx').textContent=blockchainTx;
+      // تأثير بصري
+      const canvas=document.getElementById('nftCanvas');
+      canvas.style.transform='scale(1.1)';
+      setTimeout(()=>canvas.style.transform='scale(1)',300);
+    }
+
+    // ==================== معالج الملفات (تحويل إلى NFT) ====================
+    function handleFiles(files){
+      Array.from(files).forEach(file=>{
+        const reader=new FileReader();
+        reader.onload=()=>{
+          // محاكاة تحويل الملف إلى NFT
+          console.log(`تم تحويل الملف ${file.name} إلى بيانات NFT: ${reader.result.substring(0,50)}...`);
+          mintNFT(); // سك NFT لكل ملف
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==================== الواقع المعزز WebXR (محاكاة) ====================
+    let arActive=false;
+    const arContainer=document.getElementById('ar-container');
+
+    function startWebXR(){
+      if(!arActive){
+        arContainer.style.display='flex';
+        arActive=true;
+        arSessions++;
+        document.getElementById('arSessions').textContent=arSessions;
+        // محاكاة تهيئة WebXR
+        console.log('تم تفعيل WebXR (الواقع المعزز)');
+        alert('تم تفعيل الواقع المعزز (WebXR). افتح من هاتفك لتجربة كاملة.');
+      }
+    }
+
+    function exitWebXR(){
+      arContainer.style.display='none';
+      arActive=false;
+      console.log('تم الخروج من WebXR');
+    }
+
+    function placeGovSeal(){
+      alert('تم وضع الشعار الحكومي ثلاثي الأبعاد في بيئة الواقع المعزز!');
+    }
+
+    function enterAR(){
+      startWebXR();
+    }
+
+    // ==================== التوقيع الرقمي ====================
+    let signaturePad, signatureData=null;
+    function initSignaturePad(){
+      const canvas=document.getElementById('signatureCanvas');
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      signaturePad={
+        canvas:canvas,
+        ctx:ctx,
+        isDrawing:false,
+        lastX:0,
+        lastY:0,
+        draw(e){
+          if(!this.isDrawing)return;
+          this.ctx.beginPath();
+          this.ctx.moveTo(this.lastX,this.lastY);
+          this.ctx.lineTo(e.offsetX,e.offsetY);
+          this.ctx.strokeStyle='#000';this.ctx.lineWidth=3;this.ctx.lineCap='round';
+          this.ctx.stroke();
+          [this.lastX,this.lastY]=[e.offsetX,e.offsetY];
+        },
+        start(e){this.isDrawing=true;[this.lastX,this.lastY]=[e.offsetX,e.offsetY];},
+        stop(){this.isDrawing=false;}
+      };
+      canvas.addEventListener('mousedown',signaturePad.start.bind(signaturePad));
+      canvas.addEventListener('mousemove',signaturePad.draw.bind(signaturePad));
+      canvas.addEventListener('mouseup',signaturePad.stop.bind(signaturePad));
+      canvas.addEventListener('mouseout',signaturePad.stop.bind(signaturePad));
+    }
+
+    function clearSignature(){
+      signaturePad.ctx.fillStyle='#fff';
+      signaturePad.ctx.fillRect(0,0,signaturePad.canvas.width,signaturePad.canvas.height);
+      signatureData=null;
+      console.log('تم مسح التوقيع.');
+    }
+
+    function saveSignature(){
+      signatureData=signaturePad.canvas.toDataURL();
+      digitalSigs++;
+      document.getElementById('digitalSigs').textContent=digitalSigs;
+      console.log('تم حفظ التوقيع الرقمي (محاكاة توقيع بلوكشين).');
+    }
+
+    // ==================== QR Code ديناميكي ====================
+    let qrInterval;
+    function generateQR(){
+      const qrDiv=document.getElementById('qrcode');
+      const updateQR=()=>{
+        const data=`Gov-Form-ID-${Date.now()}`;
+        qrcode.toDataURL(data,{errorCorrectionLevel:'H',width:150,color:{dark:'#00f2fe',light:'#0000'}}).then(url=>{
+          qrDiv.innerHTML=`<img src="${url}" alt="QR Code">`;
+        });
+      };
+      updateQR();
+      qrInterval=setInterval(updateQR,30000); // تحديث كل 30 ثانية
+    }
+
+    // ==================== وظائف إضافية ====================
+    function updateProgress(){
+      const inputs=form.querySelectorAll('input:required, select:required');
+      let filledCount=0;
+      inputs.forEach(input=>{if(input.value)filledCount++;});
+      const progress=(filledCount/inputs.length)*100;
+      progressBar.style.width=progress+'%';
+    }
+
+    function validateNationalIdNFT(id){
+      const note=document.getElementById('nftNote');
+      if(id.length===10){
+        note.innerHTML=`<i class="fas fa-check-circle"></i> تم التحقق من الهوية. NFT جاهز للربط.`;
+        note.style.borderLeftColor='green';
+      }else{
+        note.innerHTML=`سيتم ربط رقمك بهوية NFT رقمية`;
+        note.style.borderLeftColor='var(--neon)';
+      }
+    }
+
+    function updateNFTAmount(amount){
+      if(amount>1000){
+        document.getElementById('nftStatus').textContent='المبلغ يتطلب NFT خاص (Premium Mint)';
+      }else{
+        document.getElementById('nftStatus').textContent='NFT جاهز للسك';
+      }
+    }
+
+    function aiAnalyze(){
+      alert('تم إرسال البيانات للتحليل الذكي (AI). سيتم ملء الاسم تلقائيًا.');
+      form.elements['fullName'].value='تم الملء بواسطة الذكاء الاصطناعي';
+      updateProgress();
+    }
+
+    // ==================== لوحة التحكم والبيانات الوهمية ====================
+    let dashChart;
+    function initChart(){
+      const ctx=document.getElementById('dashChart').getContext('2d');
+      dashChart=new Chart(ctx,{
+        type:'line',
+        data:{
+          labels:['يناير','فبراير','مارس','أبريل','مايو','يونيو'],
+          datasets:[{
+            label:'NFTs الممنوحة',
+            data:[12,19,3,5,2,3],
+            borderColor:'var(--neon)',
+            tension:0.1
+          },{
+            label:'جلسات الواقع المعزز',
+            data:[5,10,15,8,20,12],
+            borderColor:'var(--gold)',
+            tension:0.1
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          scales:{
+            y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.1)'},ticks:{color:'#fff'}},
+            x:{grid:{color:'rgba(255,255,255,0.1)'},ticks:{color:'#fff'}}
+          },
+          plugins:{legend:{labels:{color:'#fff'}}}
+        }
+      });
+    }
+
+    function simulateBlockchainData(){
+      setInterval(()=>{
+        nftCount+=Math.floor(Math.random()*3);
+        blockchainTx+=Math.floor(Math.random()*5);
+        arSessions+=Math.floor(Math.random()*2);
+        digitalSigs+=Math.floor(Math.random()*4);
+        document.getElementById('totalNFTs').textContent=nftCount;
+        document.getElementById('blockchainTx').textContent=blockchainTx;
+        document.getElementById('arSessions').textContent=arSessions;
+        document.getElementById('digitalSigs').textContent=digitalSigs;
+      },5000);
+    }
+
+    // ==================== عرض NFT كامل الشاشة ====================
+    function showNFT(index){
+      const nftFull=document.getElementById('nftFull');
+      const bigNFT=document.getElementById('bigNFT');
+      const ctx=bigNFT.getContext('2d');
+      ctx.clearRect(0,0,bigNFT.width,bigNFT.height);
+
+      const items=[
+        {emoji:'📜',title:'هوية رقمية',color1:'#1e3c72',color2:'#2a5298'},
+        {emoji:'🛡️',title:'تصريح أمني',color1:'#2a5298',color2:'#ff6b35'},
+        {emoji:'📊',title:'تقرير مالي',color1:'#ff6b35',color2:'#ffc107'},
+        {emoji:'🏅',title:'وسام إنجاز',color1:'#ffc107',color2:'#1e3c72'}
+      ];
+      const item=items[index];
+
+      // رسم خلفية NFT
+      const gradient=ctx.createLinearGradient(0,0,600,600);
+      gradient.addColorStop(0,item.color1);gradient.addColorStop(1,item.color2);
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,600,600);
+
+      // رمز NFT
+      ctx.fillStyle='#fff';ctx.font='bold 150px Tajawal';ctx.textAlign='center';ctx.fillText(item.emoji,300,250);
+      ctx.font='bold 40px Tajawal';ctx.fillText(item.title,300,350);
+      ctx.font='20px Tajawal';ctx.fillText(`NFT ID: ${Math.floor(Math.random()*1000000)}`,300,400);
+
+      nftFull.style.display='flex';
+    }
+
+    function closeNFT(){
+      document.getElementById('nftFull').style.display='none';
+    }
+
+    function downloadNFT(){
+      const bigNFT=document.getElementById('bigNFT');
+      const link=document.createElement('a');
+      link.download='NFT_Gov_Report.png';
+      link.href=bigNFT.toDataURL();
+      link.click();
+    }
+
+    function shareNFT(){
+      alert('تمت مشاركة رابط NFT بنجاح (محاكاة)');
+    }
+
+    function generateNFTReport(){
+      // محاكاة إنشاء تقرير PDF وربطه بـ NFT
+      alert('تم إنشاء تقرير PDF وربطه بـ NFT جاهز للتحميل.');
+    }
+  </script>
+</body>
+</html>
